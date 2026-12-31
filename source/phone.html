@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kaun Banega Unicorn</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#b80d49">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&family=Rozha+One&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#b80d49;color:#fff;color-scheme:dark;font:500 17px/1.45 Mukta,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{min-height:100%;max-width:520px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:"Rozha One",Georgia,serif;font-weight:400;line-height:1.08;margin:0}h1{font-size:46px}h2{font-size:29px}p{margin:0}
+.top{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:15px}.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+label{font-weight:700;display:grid;gap:6px}input{font:700 20px Mukta,sans-serif;padding:12px 14px;border:0;border-radius:10px;background:#fff6ee;color:#2a0618;width:100%}
+button{font:700 18px/1.25 Mukta,sans-serif;border:0;border-radius:10px;min-height:52px;padding:12px 14px;cursor:pointer;background:#fff6ee;color:#2a0618;text-align:left}
+:focus-visible{outline:4px solid #ffb21a;outline-offset:2px}
+.go{background:#ffb21a;text-align:center;font-size:21px;font-weight:800;min-height:60px}button:disabled{opacity:.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.on{background:#ffb21a!important}
+.opts{display:grid;gap:10px}.opts button{display:flex;gap:12px;align-items:center;min-height:62px}.opts b{flex:none;width:32px;height:32px;border-radius:50%;background:#2a0618;color:#fff;display:grid;place-items:center;font-size:16px}
+.gone{visibility:hidden}.right{background:#00756b!important;color:#fff!important;opacity:1!important}.locked{outline:4px solid #ffb21a}
+.bar{height:12px;border-radius:6px;background:#7d0732;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:#ffb21a;transform-origin:left}
+pre{margin:0;background:#2a0618;padding:12px 14px;border-radius:10px;font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.big{font:400 58px/1 "Rozha One",serif}.card{background:#2a0618;border-radius:14px;padding:18px;display:grid;gap:8px}.tix{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.tk{color:#2a0618;border-radius:18px;display:flex;flex-direction:column;box-shadow:0 6px 0 #7d0732;padding:10px 12px 14px}
+.art{display:grid;place-items:center;margin-bottom:8px}.art svg{height:112px}.tk h2{font-size:21px;line-height:1}.tk p{font-size:15px;font-weight:700;line-height:1.25;padding:5px 0 10px}.tk strong{margin-top:auto;align-self:flex-start;background:#2a0618;color:#fff;border-radius:30px;padding:5px 12px;font-weight:800;font-size:16px;line-height:1.3}.emo{font-size:46px;line-height:1.25}.tk:nth-child(9){grid-column:1/-1}.tip{grid-column:1/-1;font-size:16px;margin-top:4px}
+.row{display:flex;justify-content:space-between;gap:12px}.err{color:#ffd98a;font-weight:700;min-height:1.4em}
+.small{font-size:15px}
+</style></head><body><main id="app"></main>
+<script>
+//NET
+{
+const app=document.getElementById('app'),get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const rnd=()=>Math.random().toString(36).slice(2,10);
+let id=get('kbu-id');if(!id){id=rnd();put('kbu-id',id)}
+let key=get('kbu-key');if(!key){key=rnd();put('kbu-key',key)}
+let room=(location.hash.slice(1).match(/^[A-Za-z0-9]{5}$/)||[''])[0].toUpperCase();
+let name=get('kbu-name')||'',joined=!!room&&get('kbu-room')===room&&!!name;
+let net=null,ups=0,S=null,got=0,pick=-1,locked=false,bet=null,betSent=false,qk='',drawn='',half=false,end=0;
+const me=()=>S&&S.res&&S.res[id];
+const say=o=>net&&net.send({id,k:key,...o});
+const join=()=>say({t:'join',n:name});
+function connect(){net=link(room,'s','u',m=>{
+  if(!m||typeof m.n!=='number'||(S&&m.n<=S.n))return;S=m;got=Date.now();end=got+(m.left||0);
+  const k=m.ph==='bet'?'bet':m.q?'q'+m.q.no:'';
+  if(k&&k!==qk){qk=k;pick=-1;locked=false;half=false;bet=null;betSent=false}
+  if(joined&&!m.on.includes(id)&&m.ph)join();
+  draw()},n=>{ups=n;if(n&&joined)join();draw()});awake()}
+const nick=()=>S&&S.names&&S.names[id]||name;
+const hosting=()=>!!(S&&S.host&&S.host.includes(id));
+function head(){const r=me();if(hosting())return`<div class="top"><span>${esc(nick())}</span><span>Host</span></div>`;return`<div class="top"><span>${esc(nick())}</span><span>${r?cr(r[2]):'₹0 Cr'}</span></div>`}
+function form(msg=''){
+  app.innerHTML=`<div class="mid"><h1>Kaun Banega Unicorn</h1><p>Bollywood, AI, and a few surprises about the people in this room.</p>
+  <label>Your first name<input id="nm" maxlength="20" autocomplete="given-name" autocapitalize="words" value="${esc(name)}"></label>
+  ${room?'':'<label>Code on the TV<input id="rm" maxlength="5" autocapitalize="characters" autocomplete="off"></label>'}
+  <p class="err" role="alert">${esc(msg)}</p><button class="go" id="jn">Join the party</button></div><div class="guide">${guide()}</div>`;
+}
+function draw(){
+  if(!joined){if(!document.getElementById('jn'))form();return}
+  if(S&&S.q&&S.got.includes(id))locked=true;
+  const lost=!S||Date.now()-got>9000,r=me();
+  const sig=[S&&S.host&&hosting()&&S.got.length,S&&S.lead,S&&S.host&&S.host.length,S&&S.ph,nick(),qk,pick,locked,half&&S.fifty&&S.fifty[id],bet,betSent,lost,ups>0,r,S&&S.paused,S&&S.on.includes(id),S&&S.got&&S.got.includes(id)].join('|');
+  if(sig===drawn)return;drawn=sig;
+  if(lost){app.innerHTML=head()+`<div class="mid"><h2>${ups?'Looking for the TV…':'Connecting…'}</h2><p>${ups?'Code '+esc(room)+'. Keep this page open, it joins by itself when the host screen is on.':'Check that this phone has internet.'}</p><button id="chg">Change name or code</button></div>`;return}
+  const q=S.q,L='ABCD';let h='';
+  const H=hosting(),sit=H&&S.out.includes(id);
+  if(S.kick&&S.kick.includes(id))h='<div class="mid"><h2>The host removed this player.</h2></div>';
+  else if(H&&S.ph==='lobby')h=`<div class="mid"><h2>You are the host, ${esc(nick())}.</h2><p>Press Start on the laptop when all seven guests are in. Keep this phone with you: you answer only the questions about you.</p></div><div class="guide">${guide()}</div>`;
+  else if(H&&S.ph==='bet')h='<div class="mid"><h1>Bets are open.</h1><h2>Guests are risking their crores. Make them nervous.</h2></div>';
+  else if(H&&(S.ph==='stand'||S.ph==='podium'))h=`<div class="mid"><p>${S.ph==='podium'?'Unicorn of the night':'Leading now'}</p><h1>${esc(S.lead)}</h1><p>${S.ph==='podium'?'Great hosting. Happy 2027!':'Next round in a moment.'}</p></div>`;
+  else if(sit&&S.ph==='open')h=`<div class="mid"><p>You are hosting. This one is for the guests.</p><h2>${esc(q.text)}</h2>${q.emo?`<div class="emo">${esc(q.emo)}</div>`:''}<h2>${S.got.length} locked so far</h2></div>`;
+  else if(H&&S.ph==='reveal')h=`<div class="mid"><h1>${q.hot===id&&r&&r[4]?'Now they know.':S.won+' of '+S.gn+' got it.'}</h1>${q.hot===id&&r&&r[4]?`<h2>${r[5]?r[5]+(r[5]===1?' guest':' guests')+' guessed you.':'Nobody guessed you.'}</h2>`:''}<div class="opts">${q.o.map((o,i)=>S.right.includes(i)?`<button class="right" disabled><b>${L[i]}</b><span>${esc(o)}</span></button>`:'').join('')}</div></div>`;
+  else if(S.ph==='lobby')h=`<div class="mid"><h2>You are on the cap table, ${esc(nick())}.</h2><p>Look for your name on the TV. Keep this phone in your hand and the screen on.</p><div class="card small"><p><b>How it works.</b> Tap an answer, then lock it before the clock runs out. Speed raises your valuation. You get one 50:50 for the whole night.</p></div><div class="guide">${guide()}</div><button id="chg">Change name</button></div>`;
+  else if(S.ph==='intro')h=`<div class="mid"><p>Next round</p><h1>${esc(S.rd.name)}</h1><p>${esc(S.rd.how)}</p></div>`;
+  else if(S.ph==='hot'&&q.hot!==id)h=`<div class="mid"><p>In the hot seat</p><h1>${esc(q.hotName)}</h1><h2>is answering in secret.</h2><p>You get the question next. Think like ${esc(q.hotName)}.</p></div>`;
+  else if(S.ph==='read')h=`<div class="mid"><h2>${esc(q.text)}</h2>${q.code?`<pre>${esc(q.code)}</pre>`:''}${q.emo?`<div class="emo">${esc(q.emo)}</div>`:''}<p>Options coming…</p></div>`;
+  else if(S.ph==='open'||S.ph==='hot'){
+    const cut=(S.fifty&&S.fifty[id])||[];
+    h=`<div class="bar"><i id="tb"></i></div>${q.hot===id?'<p style="font-weight:800;color:#ffd98a">You are in the hot seat. Answer honestly and hide your screen. The others go after you.</p>':q.hotName?`<p style="font-weight:700">${q.hot?'What will '+esc(q.hotName)+' say?':'Pick what the room will pick.'}</p>`:q.who===id?'<p style="font-weight:800;color:#ffd98a">'+(hosting()?'This one is yours, host. No crores, only pride.':'This one is yours. Double raise if you are right.')+'</p>':''}<h2 style="font-size:24px">${esc(q.text)}</h2>${q.code?`<pre>${esc(q.code)}</pre>`:''}${q.emo?`<div class="emo">${esc(q.emo)}</div>`:''}
+    <div class="opts">${q.o.map((o,i)=>`<button data-i="${i}" ${locked?'disabled':''} class="${cut.includes(i)?'gone ':''}${pick===i?'on ':''}${locked&&pick===i?'locked':''}"><b>${L[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+    ${locked?`<p style="text-align:center;font-weight:700">${S.got.includes(id)?'Locked. Eyes on the TV.':'Locking…'}</p>`:`<button class="go" id="lk" ${pick<0?'disabled':''}>Lock kiya jaye</button>${H||q.hot||q.hotName||S.used.includes(id)||half?'':'<button id="ff" style="text-align:center">Use my one 50:50</button>'}`}`}
+  else if(S.ph==='reveal'){
+    const ok=r&&r[0],ans=r&&r[4];
+    h=`<div class="mid"><div class="big">${q.hot===id&&ans?'Now they know.':ok?'Sahi jawab!':ans?'Galat.':'No answer.'}</div><h2>${q.hot===id&&ans?(r[1]?'+'+cr(r[1])+' from '+r[1]/100+(r[1]===100?' person':' people')+' who guessed you':'Nobody guessed you.'):ok?'+'+cr(r[1]):r&&r[1]<0?'−'+cr(-r[1]):q.hotName&&ans?(q.hot?'You do not know '+esc(q.hotName)+' that well.':'The room disagreed.'):ans?'No raise this time.':'Lock faster next time.'}</h2>
+    <div class="opts">${q.o.map((o,i)=>S.right.includes(i)?`<button class="right" disabled><b>${L[i]}</b><span>${esc(o)}</span></button>`:pick===i?`<button disabled><b>${L[i]}</b><span>${esc(o)}<br><small>Your answer</small></span></button>`:'').join('')}</div>
+    ${r?`<div class="card"><div class="row"><span>Rank</span><b>${r[3]} of ${S.gn}</b></div><div class="row"><span>${stage(r[2])}</span><b>${cr(r[2])}</b></div></div>`:''}</div>`}
+  else if(S.ph==='bet'){const v=r?r[2]:0;
+    h=`<div class="bar"><i id="tb"></i></div><div class="mid"><h2>How much of your valuation will you bet?</h2><p>One last question, about a famous casting. Right: you gain the bet. Wrong: you lose it.</p><div class="two">${[0,25,50,100].map(b=>`<button data-b="${b}" class="${bet===b?'on':''}" style="text-align:center">${b?b+'%':'Nothing'}<br><small>${cr(v*b/100)}</small></button>`).join('')}</div><p class="small">${bet===null?'If you pick nothing, you bet nothing.':'Bet placed. You can change it until time runs out.'}</p></div>`}
+  else if(S.ph==='stand'||S.ph==='podium'){
+    h=`<div class="mid"><p>${S.ph==='podium'?'You finish the year':'You are'}</p><div class="big">${r?'#'+r[3]:'–'}</div><h1>${r?stage(r[2]):'Bootstrapped'}</h1><h2>${cr(r?r[2]:0)}</h2><p>${S.ph==='podium'?(r&&r[3]===1?'Unicorn of the night. Drinks are on you, that is the term sheet.':'Exit window reopens next New Year’s Eve. Happy 2027!'):'Next round in a moment.'}</p></div>`}
+  app.innerHTML=head()+(S.paused?'<p style="text-align:center;font-weight:700">Paused by the host</p>':'')+h;
+}
+const lock=()=>{if(pick<0||locked)return;locked=true;say({t:'ans',q:S.q.no,c:pick});draw()};
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')document.getElementById('jn').click()});
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='jn'){name=document.getElementById('nm').value.trim();const rm=document.getElementById('rm');let c=room||(rm?rm.value.trim().toUpperCase():'');
+    const er=t=>app.querySelector('.err').textContent=t;
+    if(!name)return er('Type your name first.');if(!/^[A-Z0-9]{5}$/.test(c))return er('The code is the 5 letters shown on the TV.');
+    room=c;put('kbu-name',name);put('kbu-room',room);joined=true;drawn='';try{history.replaceState(null,'','#'+room)}catch{}
+    if(!net)connect();else join();draw()}
+  else if(b.id==='chg'){if(net){if(!S||Date.now()-got>9000){put('kbu-room','');location.hash='';location.reload();return}}joined=false;drawn='';form()}
+  else if(b.dataset.i){pick=+b.dataset.i;if(navigator.vibrate)navigator.vibrate(15);draw()}
+  else if(b.id==='lk'){if(navigator.vibrate)navigator.vibrate(40);lock()}
+  else if(b.id==='ff'){half=true;say({t:'half',q:S.q.no});draw()}
+  else if(b.dataset.b){bet=+b.dataset.b;say({t:'bet',b:bet});draw()}
+});
+setInterval(()=>{ // resend until the TV confirms
+  if(!S||!joined)return draw();
+  if((S.ph==='open'||S.ph==='hot')&&locked&&pick>=0&&!S.got.includes(id))say({t:'ans',q:S.q.no,c:pick});
+  if(S.ph==='open'&&half&&!(S.fifty&&S.fifty[id]))say({t:'half',q:S.q.no});
+  if(S.ph==='bet'&&bet!==null)say({t:'bet',b:bet});
+  if(S.ph==='open'&&half&&S.fifty&&S.fifty[id]&&S.fifty[id].includes(pick)&&!locked)pick=-1;
+  draw()},1200);
+setInterval(()=>{const t=document.getElementById('tb');if(!t||!S)return;const l=S.paused?S.left:Math.max(0,end-Date.now());t.style.transform=`scaleX(${l/S.tot})`;
+  if((S.ph==='open'||S.ph==='hot')&&!S.paused&&l<700&&pick>=0&&!locked)lock()},100);
+setInterval(()=>{if(joined)say({t:'hi'})},8000);
+if(room)connect();draw();
+}
+</script></body></html>
